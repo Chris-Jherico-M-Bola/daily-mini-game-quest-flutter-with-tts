@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:daily_mini_game_quest/models/mini_game.dart';
+import 'package:daily_mini_game_quest/services/app_speech.dart';
 import 'package:daily_mini_game_quest/screens/game_overlay_screen.dart';
 import 'package:daily_mini_game_quest/theme/app_theme.dart';
 import 'package:daily_mini_game_quest/widgets/game_card.dart';
@@ -38,6 +39,22 @@ class _QuestScreenState extends State<QuestScreen> with TickerProviderStateMixin
   int _shakeToken = 0;
   Timer? _shakeTimer;
   Timer? _confettiTimer;
+  bool _hasWelcomed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AppSpeech.instance.initialize();
+    unawaited(
+      AppSpeech.instance.primePhrases([
+        'Welcome stage select',
+        ..._games.map((game) => game.title),
+      ]),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _speakWelcome();
+    });
+  }
 
   @override
   void dispose() {
@@ -47,10 +64,21 @@ class _QuestScreenState extends State<QuestScreen> with TickerProviderStateMixin
     _backgroundController.dispose();
     _breatheController.dispose();
     _headerController.dispose();
+    AppSpeech.instance.stop();
     super.dispose();
   }
 
+  Future<void> _speakWelcome() async {
+    if (!mounted || _hasWelcomed) {
+      return;
+    }
+
+    _hasWelcomed = true;
+    await AppSpeech.instance.speak('Welcome stage select');
+  }
+
   Future<void> _openGame(MiniGame game) async {
+    unawaited(AppSpeech.instance.speak(game.title));
     setState(() => _expandedGameId = game.id);
     await Navigator.of(context).push(
       PageRouteBuilder<bool>(
@@ -90,6 +118,8 @@ class _QuestScreenState extends State<QuestScreen> with TickerProviderStateMixin
   }
 
   void _handleLockedTap(int id) {
+    final game = _games.firstWhere((entry) => entry.id == id);
+    unawaited(AppSpeech.instance.speak(game.title));
     _shakeTimer?.cancel();
     setState(() {
       _shakingId = id;

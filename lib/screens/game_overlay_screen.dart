@@ -93,20 +93,20 @@ class _GameOverlayScreenState extends State<GameOverlayScreen>
                   ),
                   child: Row(
                     children: [
-                      AnimatedBuilder(
-                        animation: _panelController,
-                        builder: (context, child) {
-                          final opacity = Curves.easeOut.transform(_panelController.value);
-                          final dx = (1 - opacity) * -20;
-                          return Opacity(
-                            opacity: opacity,
-                            child: Transform.translate(
-                              offset: Offset(dx, 0),
-                              child: child,
-                            ),
-                          );
-                        },
-                        child: Expanded(
+                      Expanded(
+                        child: AnimatedBuilder(
+                          animation: _panelController,
+                          builder: (context, child) {
+                            final opacity = Curves.easeOut.transform(_panelController.value);
+                            final dx = (1 - opacity) * -20;
+                            return Opacity(
+                              opacity: opacity,
+                              child: Transform.translate(
+                                offset: Offset(dx, 0),
+                                child: child,
+                              ),
+                            );
+                          },
                           child: Row(
                             children: [
                               Container(
@@ -440,6 +440,7 @@ class _GameOverlayScreenState extends State<GameOverlayScreen>
                                         ),
                                         const SizedBox(height: 40),
                                         _PlayNowButton(
+                                          compact: isCompact,
                                           rocketController: _rocketController,
                                           onTap: _close,
                                         ),
@@ -462,53 +463,46 @@ class _GameOverlayScreenState extends State<GameOverlayScreen>
                     isCompact ? 20 : 48,
                     24,
                   ),
-                  child: Row(
-                    children: [
-                      ...List.generate(3, (index) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: SizedBox(
-                            width: 48,
-                            height: 12,
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0, end: 1),
-                              duration: Duration(milliseconds: 1500 + (index * 200)),
-                              curve: Curves.easeOutCubic,
-                              builder: (context, value, _) {
-                                return DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.slate100,
-                                    borderRadius: BorderRadius.circular(999),
+                  child: isCompact
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: _buildConnectionBars(),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Waiting for connection...',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    color: AppTheme.slate400,
+                                    letterSpacing: 1.2,
+                                    fontWeight: FontWeight.w900,
                                   ),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: FractionallySizedBox(
-                                      widthFactor: value,
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF93C5FD),
-                                          borderRadius: BorderRadius.circular(999),
-                                        ),
-                                      ),
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            ..._buildConnectionBars(),
+                            const Spacer(),
+                            Flexible(
+                              child: Text(
+                                'Waiting for connection...',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.right,
+                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                      color: AppTheme.slate400,
+                                      letterSpacing: 1.4,
+                                      fontWeight: FontWeight.w900,
                                     ),
-                                  ),
-                                );
-                              },
+                              ),
                             ),
-                          ),
-                        );
-                      }),
-                      const Spacer(),
-                      Text(
-                        'Waiting for connection...',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: AppTheme.slate400,
-                              letterSpacing: 1.4,
-                              fontWeight: FontWeight.w900,
-                            ),
-                      ),
-                    ],
-                  ),
+                          ],
+                        ),
                 ),
               ],
             ),
@@ -521,10 +515,12 @@ class _GameOverlayScreenState extends State<GameOverlayScreen>
 
 class _PlayNowButton extends StatefulWidget {
   const _PlayNowButton({
+    required this.compact,
     required this.rocketController,
     required this.onTap,
   });
 
+  final bool compact;
   final AnimationController rocketController;
   final VoidCallback onTap;
 
@@ -544,6 +540,9 @@ class _PlayNowButtonState extends State<_PlayNowButton> {
             ? 1.05
             : 1.0;
     final lift = _hovered ? -4.0 : 0.0;
+    final horizontalPadding = widget.compact ? 22.0 : 32.0;
+    final verticalPadding = widget.compact ? 18.0 : 24.0;
+
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() {
@@ -560,7 +559,10 @@ class _PlayNowButtonState extends State<_PlayNowButton> {
           child: Transform.scale(
             scale: scale,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: verticalPadding,
+              ),
               decoration: BoxDecoration(
                 color: AppTheme.green,
                 borderRadius: BorderRadius.circular(40),
@@ -572,37 +574,42 @@ class _PlayNowButtonState extends State<_PlayNowButton> {
                   ),
                 ],
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.play_arrow_rounded,
-                    size: 34,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'PLAY NOW!',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                        ),
-                  ),
-                  const SizedBox(width: 12),
-                  AnimatedBuilder(
-                    animation: widget.rocketController,
-                    builder: (context, _) {
-                      final dx = math.sin(widget.rocketController.value * math.pi * 2) * 5;
-                      return Transform.translate(
-                        offset: Offset(dx, 0),
-                        child: const Text(
-                          '🚀',
-                          style: TextStyle(fontSize: 28),
-                        ),
-                      );
-                    },
-                  ),
-                ],
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.play_arrow_rounded,
+                      size: widget.compact ? 30 : 34,
+                      color: Colors.white,
+                    ),
+                    SizedBox(width: widget.compact ? 8 : 10),
+                    Text(
+                      'PLAY NOW!',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: widget.compact ? 18 : null,
+                          ),
+                    ),
+                    SizedBox(width: widget.compact ? 8 : 12),
+                    AnimatedBuilder(
+                      animation: widget.rocketController,
+                      builder: (context, _) {
+                        final dx = math.sin(widget.rocketController.value * math.pi * 2) * 5;
+                        return Transform.translate(
+                          offset: Offset(dx, 0),
+                          child: Icon(
+                            Icons.rocket_launch_rounded,
+                            size: widget.compact ? 24 : 28,
+                            color: Colors.white,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -610,6 +617,43 @@ class _PlayNowButtonState extends State<_PlayNowButton> {
       ),
     );
   }
+}
+
+List<Widget> _buildConnectionBars() {
+  return List.generate(3, (index) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: SizedBox(
+        width: 48,
+        height: 12,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: Duration(milliseconds: 1500 + (index * 200)),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, _) {
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppTheme.slate100,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: value,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF93C5FD),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  });
 }
 
 class _FallbackBot extends StatelessWidget {
